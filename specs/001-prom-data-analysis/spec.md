@@ -140,7 +140,10 @@ near 1.0. Given uncorrelated data, verify coefficient is near 0.
 ### Functional Requirements
 
 - **FR-001**: System MUST connect to any Prometheus-compatible HTTP
-  API endpoint (Prometheus, Thanos, VictoriaMetrics, Mimir)
+  API endpoint (Prometheus, Thanos, VictoriaMetrics, Mimir). System
+  MUST accept optional `--token` flag for bearer token auth. If
+  omitted, system MUST attempt `oc whoami -t` for token. If both
+  fail, system MUST proceed without auth header.
 - **FR-002**: System MUST accept PromQL queries as direct strings or
   via file reference using `@filepath` syntax
 - **FR-003**: System MUST support absolute time ranges (--start/--end
@@ -205,9 +208,9 @@ near 1.0. Given uncorrelated data, verify coefficient is near 0.
 ## Assumptions
 
 - Users have network access to a Prometheus-compatible API endpoint
-- Authentication to Prometheus endpoint is handled externally (e.g.,
-  via environment variables or proxy); tool does not implement auth
-  flows
+- Authentication via `--token` flag (bearer token) with automatic
+  fallback to `oc whoami -t` subprocess. No-auth fallback for local
+  Prometheus instances without authentication
 - CSV format uses wide layout: timestamp column with ISO 8601 values,
   one value column per series with label-based header
 - Default downsampling when not specified: auto-select based on time
