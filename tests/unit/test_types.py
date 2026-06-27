@@ -1,0 +1,89 @@
+import pytest
+
+from prometheus_cli.types import (
+    CorrelationResult,
+    DownsampledPoint,
+    QueryResult,
+    StatsSummary,
+    TimeSeries,
+)
+
+
+class TestTimeSeries:
+    def test_valid_creation(self) -> None:
+        ts = TimeSeries("up", {"instance": "web:9090"}, [1.0, 2.0], [1.0, 0.0])
+        assert ts.metric_name == "up"
+        assert ts.values == [1.0, 0.0]
+
+    def test_mismatched_lengths_raises(self) -> None:
+        with pytest.raises(ValueError, match="equal length"):
+            TimeSeries("up", {}, [1.0, 2.0], [1.0])
+
+    def test_column_header_with_labels(self) -> None:
+        ts = TimeSeries("up", {"job": "webapp", "instance": "web:9090"}, [], [])
+        assert ts.column_header == 'up{instance="web:9090",job="webapp"}'
+
+    def test_column_header_no_labels(self) -> None:
+        ts = TimeSeries("up", {}, [], [])
+        assert ts.column_header == "up"
+
+    def test_empty_series(self) -> None:
+        ts = TimeSeries("up", {}, [], [])
+        assert len(ts.timestamps) == 0
+
+
+class TestQueryResult:
+    def test_valid_creation(self) -> None:
+        qr = QueryResult("up", 100.0, 200.0, 15.0)
+        assert qr.query == "up"
+
+    def test_start_after_end_raises(self) -> None:
+        with pytest.raises(ValueError, match="start must be <= end"):
+            QueryResult("up", 200.0, 100.0, 15.0)
+
+    def test_zero_step_raises(self) -> None:
+        with pytest.raises(ValueError, match="step must be > 0"):
+            QueryResult("up", 100.0, 200.0, 0.0)
+
+    def test_negative_step_raises(self) -> None:
+        with pytest.raises(ValueError, match="step must be > 0"):
+            QueryResult("up", 100.0, 200.0, -1.0)
+
+
+class TestStatsSummary:
+    def test_valid_creation(self) -> None:
+        ss = StatsSummary("up", 100, 0.0, 1.0, 0.5, 0.5, 0.1, 0.9, 0.99)
+        assert ss.count == 100
+
+    def test_zero_count_raises(self) -> None:
+        with pytest.raises(ValueError, match="count must be > 0"):
+            StatsSummary("up", 0, 0.0, 1.0, 0.5, 0.5, 0.1, 0.9, 0.99)
+
+
+class TestCorrelationResult:
+    def test_valid_creation(self) -> None:
+        cr = CorrelationResult("a", "b", 0.85, 0.001, 100)
+        assert cr.coefficient == 0.85
+
+    def test_coefficient_out_of_range_raises(self) -> None:
+        with pytest.raises(ValueError, match="coefficient"):
+            CorrelationResult("a", "b", 1.5, 0.001, 100)
+
+    def test_negative_coefficient_valid(self) -> None:
+        cr = CorrelationResult("a", "b", -1.0, 0.001, 100)
+        assert cr.coefficient == -1.0
+
+    def test_pvalue_out_of_range_raises(self) -> None:
+        with pytest.raises(ValueError, match="p_value"):
+            CorrelationResult("a", "b", 0.5, -0.1, 100)
+
+    def test_with_lag(self) -> None:
+        cr = CorrelationResult("a", "b", 0.85, 0.001, 100, 5, 300.0, 0.92)
+        assert cr.lag_offset == 5
+        assert cr.lag_seconds == 300.0
+
+
+class TestDownsampledPoint:
+    def test_valid_creation(self) -> None:
+        dp = DownsampledPoint(100.0, 200.0, 0.5, 10)
+        assert dp.mean == 0.5

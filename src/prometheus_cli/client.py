@@ -1,0 +1,57 @@
+from pathlib import Path
+
+import requests
+
+from prometheus_cli.types import QueryResult, TimeSeries
+
+
+def load_query(query_arg: str) -> str:
+    if query_arg.startswith("@"):
+        filepath = query_arg[1:]
+        path = Path(filepath)
+        if not path.exists():
+            raise FileNotFoundError(f"Query file not found: {filepath}")
+        content = path.read_text().strip()
+        if not content:
+            raise ValueError(f"Query file is empty: {filepath}")
+        return content
+    return query_arg
+
+
+def fetch_range(
+    url: str,
+    query: str,
+    start: float,
+    end: float,
+    step: float,
+    token: str | None,
+) -> QueryResult:
+    headers: dict[str, str] = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    api_url = f"{url.rstrip('/')}/api/v1/query_range"
+    params = {
+        "query": query,
+        "start": str(start),
+        "end": str(end),
+        "step": str(step),
+    }
+
+    response = requests.get(api_url, params=params, headers=headers, timeout=30)
+    response.raise_for_status()
+
+    data = response.json()
+    results = data.get("data", {}).get("result", [])
+
+    series_list: list[TimeSeries] = []
+    for item in results:
+        metric = dict(item.get("metric", {}))
+        metric_name = metric.pop("__name__", "unknown")
+        labels = dict(metric)
+        raw_values = item.get("values", [])
+        timestamps = [float(v[0]) for v in raw_values]
+        values = [float(v[1]) for v in raw_values]
+        series_list.append(TimeSeries(metric_name, labels, timestamps, values))
+
+    return QueryResult(query, start, end, step, series_list)
