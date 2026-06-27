@@ -14,19 +14,6 @@ def auto_bucket_seconds(start: float, end: float) -> float:
     return 21600.0
 
 
-def parse_duration(duration_str: str) -> float:
-    s = duration_str.strip().lower()
-    if s.endswith("d"):
-        return float(s[:-1]) * 86400
-    if s.endswith("h"):
-        return float(s[:-1]) * 3600
-    if s.endswith("m"):
-        return float(s[:-1]) * 60
-    if s.endswith("s"):
-        return float(s[:-1])
-    return float(s)
-
-
 def downsample(
     timestamps: list[float],
     values: list[float],

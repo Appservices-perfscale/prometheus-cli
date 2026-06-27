@@ -5,17 +5,14 @@ from datetime import datetime, timezone
 from prometheus_cli.auth import resolve_token
 from prometheus_cli.client import fetch_range, load_query
 from prometheus_cli.csv_io import write_csv
-from prometheus_cli.downsample import downsample, parse_duration
+from prometheus_cli.downsample import downsample
 from prometheus_cli.formatting import format_query_output
 from prometheus_cli.graph import render_graph
+from prometheus_cli.utils import iso_to_ts, parse_duration
 
 
 def _now_timestamp() -> float:
     return datetime.now(tz=timezone.utc).timestamp()
-
-
-def _iso_to_ts(iso_str: str) -> float:
-    return datetime.fromisoformat(iso_str.replace("Z", "+00:00")).timestamp()
 
 
 def _auto_step(start: float, end: float) -> float:
@@ -31,13 +28,13 @@ def run_query(args: argparse.Namespace) -> None:
     query = load_query(args.query)
     token = resolve_token(args.token)
 
-    end_ts = _iso_to_ts(args.end) if args.end else _now_timestamp()
+    end_ts = iso_to_ts(args.end) if args.end else _now_timestamp()
 
     if args.interval:
         interval_seconds = parse_duration(args.interval)
         start_ts = end_ts - interval_seconds
     elif args.start:
-        start_ts = _iso_to_ts(args.start)
+        start_ts = iso_to_ts(args.start)
     else:
         print("Error: must provide --start or --interval", file=sys.stderr)
         sys.exit(2)

@@ -1,9 +1,10 @@
 import argparse
 
 from prometheus_cli.csv_io import read_csv
-from prometheus_cli.downsample import downsample, parse_duration
+from prometheus_cli.downsample import downsample
 from prometheus_cli.formatting import format_downsampled, format_stats
 from prometheus_cli.stats import compute_stats
+from prometheus_cli.utils import parse_duration
 
 
 def run_analyze(args: argparse.Namespace) -> None:

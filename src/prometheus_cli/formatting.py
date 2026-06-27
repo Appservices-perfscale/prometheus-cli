@@ -1,15 +1,10 @@
-from datetime import datetime, timezone
-
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
     StatsSummary,
     TimeSeries,
 )
-
-
-def _ts_to_iso(ts: float) -> str:
-    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+from prometheus_cli.utils import ts_to_iso
 
 
 def format_stats(summaries: list[StatsSummary]) -> str:
@@ -35,8 +30,8 @@ def format_stats(summaries: list[StatsSummary]) -> str:
 def format_downsampled(series_name: str, points: list[DownsampledPoint]) -> str:
     lines = [f"series: {series_name}"]
     for p in points:
-        start_str = _ts_to_iso(p.bucket_start)
-        end_str = _ts_to_iso(p.bucket_end)
+        start_str = ts_to_iso(p.bucket_start)
+        end_str = ts_to_iso(p.bucket_end)
         lines.append(f"  bucket: {start_str} - {end_str}")
         lines.append(f"  mean: {p.mean}")
         lines.append(f"  count: {p.count}")
@@ -58,7 +53,7 @@ def format_query_output(
     lines: list[str] = []
 
     lines.append(f"query: {query}")
-    lines.append(f"range: {_ts_to_iso(start)} - {_ts_to_iso(end)}")
+    lines.append(f"range: {ts_to_iso(start)} - {ts_to_iso(end)}")
     lines.append(f"step: {step}s")
     if downsample_str:
         lines.append(f"downsample: {downsample_str} (number of samples per bucket in parenthesis)")
@@ -106,7 +101,7 @@ def _format_raw_table(
         vals = ts_to_values.get(t, {})
         parts = [f"{vals.get(i, '')}" for i in range(len(metric_names))]
         padded = [p.ljust(len(metric_names[i])) for i, p in enumerate(parts)]
-        row = f"{_ts_to_iso(t)} | " + " | ".join(padded)
+        row = f"{ts_to_iso(t)} | " + " | ".join(padded)
         lines.append(row)
 
 
@@ -141,7 +136,7 @@ def _format_downsampled_table(
                 parts.append("")
         parts.append(f"({sample_count})")
         padded = [p.ljust(len(col_headers[i])) for i, p in enumerate(parts)]
-        row = f"{_ts_to_iso(t)} | " + " | ".join(padded)
+        row = f"{ts_to_iso(t)} | " + " | ".join(padded)
         lines.append(row)
 
 
