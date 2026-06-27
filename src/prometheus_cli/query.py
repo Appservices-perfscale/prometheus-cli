@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from prometheus_cli.auth import resolve_token
 from prometheus_cli.client import fetch_range, load_query
 from prometheus_cli.csv_io import write_csv
-from prometheus_cli.downsample import auto_bucket_seconds, downsample, parse_duration
-from prometheus_cli.formatting import format_downsampled
+from prometheus_cli.downsample import downsample, parse_duration
+from prometheus_cli.formatting import format_query_output
 from prometheus_cli.graph import render_graph
 
 
@@ -56,11 +56,23 @@ def run_query(args: argparse.Namespace) -> None:
     if args.graph_path:
         render_graph(result.series, args.graph_path)
 
+    downsampled = None
+    downsample_str = None
     if args.downsample:
-        bucket_seconds = parse_duration(args.downsample)
-    else:
-        bucket_seconds = auto_bucket_seconds(start_ts, end_ts)
+        downsample_str = args.downsample
+        bucket_seconds = parse_duration(downsample_str)
+        downsampled = [downsample(ts.timestamps, ts.values, bucket_seconds) for ts in result.series]
 
-    for ts in result.series:
-        points = downsample(ts.timestamps, ts.values, bucket_seconds)
-        print(format_downsampled(ts.column_header, points))
+    print(
+        format_query_output(
+            query=query,
+            start=start_ts,
+            end=end_ts,
+            step=step,
+            series_list=result.series,
+            downsample_str=downsample_str,
+            downsampled=downsampled,
+            csv_path=args.csv_path,
+            graph_path=args.graph_path,
+        )
+    )

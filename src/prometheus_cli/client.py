@@ -47,7 +47,7 @@ def fetch_range(
     series_list: list[TimeSeries] = []
     for item in results:
         metric = dict(item.get("metric", {}))
-        metric_name = metric.pop("__name__", "unknown")
+        metric_name = metric.pop("__name__", query)
         labels = dict(metric)
         raw_values = item.get("values", [])
         timestamps = [float(v[0]) for v in raw_values]

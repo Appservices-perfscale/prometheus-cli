@@ -1,12 +1,14 @@
 from prometheus_cli.formatting import (
     format_correlation,
     format_downsampled,
+    format_query_output,
     format_stats,
 )
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
     StatsSummary,
+    TimeSeries,
 )
 
 
@@ -47,6 +49,70 @@ class TestFormatDownsampled:
     def test_empty_buckets(self) -> None:
         output = format_downsampled("test", [])
         assert "series: test" in output
+
+
+class TestFormatQueryOutput:
+    def test_info_section(self, sample_series: TimeSeries) -> None:
+        output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series])
+        assert "query: up" in output
+        assert "range:" in output
+        assert "step: 60.0s" in output
+
+    def test_legend(self, sample_series: TimeSeries) -> None:
+        output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series])
+        assert "Metric 1:" in output
+        assert sample_series.column_header in output
+
+    def test_raw_table(self, sample_series: TimeSeries) -> None:
+        output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series])
+        assert "timestamp" in output
+        assert "Metric 1" in output
+        lines = output.split("\n")
+        data_lines = [line for line in lines if line and line[0].isdigit()]
+        assert len(data_lines) == 5
+
+    def test_multi_series_table(
+        self, sample_series: TimeSeries, sample_series_b: TimeSeries
+    ) -> None:
+        output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series, sample_series_b])
+        assert "Metric 1" in output
+        assert "Metric 2" in output
+
+    def test_downsampled_table(self, sample_series: TimeSeries) -> None:
+        points = [
+            DownsampledPoint(1000.0, 1120.0, 0.67, 3),
+            DownsampledPoint(1120.0, 1240.0, 1.0, 2),
+        ]
+        output = format_query_output(
+            "up",
+            1000.0,
+            1240.0,
+            60.0,
+            [sample_series],
+            downsample_str="2m",
+            downsampled=[points],
+        )
+        assert "downsample: 2m" in output
+        assert "samples" in output
+        assert "(3)" in output
+
+    def test_file_notices(self, sample_series: TimeSeries) -> None:
+        output = format_query_output(
+            "up",
+            1000.0,
+            1240.0,
+            60.0,
+            [sample_series],
+            csv_path="data.csv",
+            graph_path="graph.png",
+        )
+        assert "csv: data.csv" in output
+        assert "graph: graph.png" in output
+
+    def test_no_file_notices(self, sample_series: TimeSeries) -> None:
+        output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series])
+        assert "csv:" not in output
+        assert "graph:" not in output
 
 
 class TestFormatCorrelation:

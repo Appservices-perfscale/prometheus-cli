@@ -84,3 +84,19 @@ class TestFetchRange:
             result = fetch_range("http://prom:9090", "nonexistent", 0.0, 100.0, 15.0, None)
 
         assert len(result.series) == 0
+
+    def test_no_name_uses_query(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": {
+                "resultType": "matrix",
+                "result": [{"metric": {}, "values": [[1000.0, "42"]]}],
+            },
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_range("http://prom:9090", "count(up)", 0.0, 100.0, 15.0, None)
+
+        assert result.series[0].metric_name == "count(up)"
