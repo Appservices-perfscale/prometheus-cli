@@ -43,9 +43,7 @@ class TestReadCsv:
             "1970-01-01T00:16:40Z,1.0,2.0\n"
             "1970-01-01T00:17:40Z,3.0,4.0\n"
         )
-        with tempfile.NamedTemporaryFile(
-            suffix=".csv", delete=False, mode="w", newline=""
-        ) as f:
+        with tempfile.NamedTemporaryFile(suffix=".csv", delete=False, mode="w", newline="") as f:
             f.write(content)
             path = f.name
         columns, data = read_csv(path)

@@ -19,14 +19,21 @@ class TestQueryCmd:
             csv_path = f.name
 
         with patch("requests.get", return_value=_mock_response()):
-            main([
-                "query",
-                "--url", "http://prom:9090",
-                "--query", "up",
-                "--start", "1970-01-01T00:16:40Z",
-                "--end", "1970-01-01T00:20:40Z",
-                "--csv", csv_path,
-            ])
+            main(
+                [
+                    "query",
+                    "--url",
+                    "http://prom:9090",
+                    "--query",
+                    "up",
+                    "--start",
+                    "1970-01-01T00:16:40Z",
+                    "--end",
+                    "1970-01-01T00:20:40Z",
+                    "--csv",
+                    csv_path,
+                ]
+            )
 
         content = Path(csv_path).read_text()
         assert "timestamp" in content
@@ -37,49 +44,74 @@ class TestQueryCmd:
             graph_path = f.name
 
         with patch("requests.get", return_value=_mock_response()):
-            main([
-                "query",
-                "--url", "http://prom:9090",
-                "--query", "up",
-                "--start", "1970-01-01T00:16:40Z",
-                "--end", "1970-01-01T00:20:40Z",
-                "--graph", graph_path,
-            ])
+            main(
+                [
+                    "query",
+                    "--url",
+                    "http://prom:9090",
+                    "--query",
+                    "up",
+                    "--start",
+                    "1970-01-01T00:16:40Z",
+                    "--end",
+                    "1970-01-01T00:20:40Z",
+                    "--graph",
+                    graph_path,
+                ]
+            )
 
         assert Path(graph_path).stat().st_size > 0
 
     def test_stdout_only(self, capsys: object) -> None:
         with patch("requests.get", return_value=_mock_response()):
-            main([
-                "query",
-                "--url", "http://prom:9090",
-                "--query", "up",
-                "--start", "1970-01-01T00:16:40Z",
-                "--end", "1970-01-01T00:20:40Z",
-            ])
+            main(
+                [
+                    "query",
+                    "--url",
+                    "http://prom:9090",
+                    "--query",
+                    "up",
+                    "--start",
+                    "1970-01-01T00:16:40Z",
+                    "--end",
+                    "1970-01-01T00:20:40Z",
+                ]
+            )
 
         # just verify no crash — stdout has downsampled output
 
     def test_downsample_flag(self, capsys: object) -> None:
         with patch("requests.get", return_value=_mock_response()):
-            main([
-                "query",
-                "--url", "http://prom:9090",
-                "--query", "up",
-                "--start", "1970-01-01T00:16:40Z",
-                "--end", "1970-01-01T00:20:40Z",
-                "--downsample", "2m",
-            ])
+            main(
+                [
+                    "query",
+                    "--url",
+                    "http://prom:9090",
+                    "--query",
+                    "up",
+                    "--start",
+                    "1970-01-01T00:16:40Z",
+                    "--end",
+                    "1970-01-01T00:20:40Z",
+                    "--downsample",
+                    "2m",
+                ]
+            )
 
     def test_interval_flag(self) -> None:
         with patch("requests.get", return_value=_mock_response()):
             with patch("prometheus_cli.query._now_timestamp", return_value=1240.0):
-                main([
-                    "query",
-                    "--url", "http://prom:9090",
-                    "--query", "up",
-                    "--interval", "4m",
-                ])
+                main(
+                    [
+                        "query",
+                        "--url",
+                        "http://prom:9090",
+                        "--query",
+                        "up",
+                        "--interval",
+                        "4m",
+                    ]
+                )
 
     def test_file_query(self) -> None:
         with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
@@ -87,10 +119,16 @@ class TestQueryCmd:
             query_file = f.name
 
         with patch("requests.get", return_value=_mock_response()):
-            main([
-                "query",
-                "--url", "http://prom:9090",
-                "--query", f"@{query_file}",
-                "--start", "1970-01-01T00:16:40Z",
-                "--end", "1970-01-01T00:20:40Z",
-            ])
+            main(
+                [
+                    "query",
+                    "--url",
+                    "http://prom:9090",
+                    "--query",
+                    f"@{query_file}",
+                    "--start",
+                    "1970-01-01T00:16:40Z",
+                    "--end",
+                    "1970-01-01T00:20:40Z",
+                ]
+            )

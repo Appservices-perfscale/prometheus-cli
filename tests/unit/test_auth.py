@@ -8,11 +8,12 @@ class TestResolveToken:
         assert resolve_token("my-token") == "my-token"
 
     def test_oc_whoami_success(self) -> None:
+        fake_token = "sha256~abc123"  # nosec B105
         with patch("subprocess.run") as mock_run:
             mock_run.return_value.returncode = 0
-            mock_run.return_value.stdout = "sha256~abc123\n"
+            mock_run.return_value.stdout = f"{fake_token}\n"
             token = resolve_token(None)
-        assert token == "sha256~abc123"
+        assert token == fake_token
         mock_run.assert_called_once()
 
     def test_oc_not_found(self) -> None:

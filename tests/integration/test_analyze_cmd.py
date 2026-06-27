@@ -7,7 +7,8 @@ from prometheus_cli.types import QueryResult, TimeSeries
 
 def _create_test_csv() -> str:
     ts = TimeSeries(
-        "cpu", {"host": "a"},
+        "cpu",
+        {"host": "a"},
         [float(i * 60) for i in range(10)],
         [float(i) for i in range(10)],
     )

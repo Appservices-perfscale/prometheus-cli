@@ -105,11 +105,11 @@ def cross_correlate(
 
     for lag in range(-max_lag, max_lag + 1):
         if lag < 0:
-            xs = x[:len(x) + lag]
+            xs = x[: len(x) + lag]
             ys = y[-lag:]
         elif lag > 0:
             xs = x[lag:]
-            ys = y[:len(y) - lag]
+            ys = y[: len(y) - lag]
         else:
             xs = list(x)
             ys = list(y)

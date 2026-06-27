@@ -7,12 +7,14 @@ from prometheus_cli.types import QueryResult, TimeSeries
 
 def _create_correlated_csvs() -> tuple[str, str]:
     ts_a = TimeSeries(
-        "cpu", {"host": "a"},
+        "cpu",
+        {"host": "a"},
         [float(i * 60) for i in range(20)],
         [float(i) for i in range(20)],
     )
     ts_b = TimeSeries(
-        "mem", {"host": "a"},
+        "mem",
+        {"host": "a"},
         [float(i * 60) for i in range(20)],
         [float(i * 2) for i in range(20)],
     )
