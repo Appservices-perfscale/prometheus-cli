@@ -5,26 +5,33 @@ CLI tool for querying Prometheus/Thanos, analyzing time-series data, and computi
 ## Install
 
 ```bash
-uv sync
+uv tool install -e .
 ```
 
 ## Usage
 
 ```bash
 # Query Prometheus and export data
-uv run prometheus-cli query --url http://localhost:9090 --query 'up' --interval 1h --csv data.csv --graph graph.png
+prometheus-cli query --url http://localhost:9090 --query 'up' --interval 1h --csv data.csv --graph graph.png
 
 # Analyze exported CSV
-uv run prometheus-cli analyze data.csv
+prometheus-cli analyze data.csv
 
 # Correlate two datasets
-uv run prometheus-cli correlate file1.csv file2.csv --lag
+prometheus-cli correlate file1.csv file2.csv --lag
 ```
 
 ## Development
 
 ```bash
-uv run pytest
-uv run ruff check src/ tests/
-uv run mypy src/
+# First-time setup (installs Python, pre-commit hooks)
+make bootstrap
+
+# Run tests
+make test
+
+# Run all checks (ruff, ruff-format, bandit, gitleaks, trailing whitespace...)
+make check-all
 ```
+
+`make test` and `make check-all` are the preferred way to validate changes during development.

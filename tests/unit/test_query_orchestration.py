@@ -9,7 +9,7 @@ from tests.conftest import PROMETHEUS_RANGE_RESPONSE
 
 def _make_args(**kwargs: object) -> argparse.Namespace:
     defaults = {
-        "token": None,
+        "token": None,  # nosec B105
         "url": "http://prom:9090",
         "query": "up",
         "start": "1970-01-01T00:16:40Z",
