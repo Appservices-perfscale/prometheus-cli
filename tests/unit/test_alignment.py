@@ -1,5 +1,3 @@
-import pytest
-
 from prometheus_cli.alignment import align_by_timestamp, min_step
 
 
