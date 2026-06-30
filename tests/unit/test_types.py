@@ -28,6 +28,14 @@ class TestTimeSeries:
         ts = TimeSeries("up", {}, [], [])
         assert ts.column_header == "up"
 
+    def test_column_header_query_fallback_with_labels(self) -> None:
+        ts = TimeSeries("avg(rate(http_total[5m]))", {"job": "web"}, [], [])
+        assert ts.column_header == '{job="web"}'
+
+    def test_column_header_query_fallback_no_labels(self) -> None:
+        ts = TimeSeries("count(up)", {}, [], [])
+        assert ts.column_header == "count(up)"
+
     def test_empty_series(self) -> None:
         ts = TimeSeries("up", {}, [], [])
         assert len(ts.timestamps) == 0

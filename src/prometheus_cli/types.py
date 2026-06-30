@@ -1,4 +1,7 @@
+import re
 from dataclasses import dataclass, field
+
+_METRIC_NAME_RE = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 
 
 @dataclass(frozen=True)
@@ -14,11 +17,14 @@ class TimeSeries:
 
     @property
     def column_header(self) -> str:
+        is_real_name = bool(_METRIC_NAME_RE.match(self.metric_name))
         if not self.labels:
             return self.metric_name
         sorted_labels = sorted(self.labels.items())
         label_str = ",".join(f'{k}="{v}"' for k, v in sorted_labels)
-        return f"{self.metric_name}{{{label_str}}}"
+        if is_real_name:
+            return f"{self.metric_name}{{{label_str}}}"
+        return f"{{{label_str}}}"
 
 
 @dataclass(frozen=True)
