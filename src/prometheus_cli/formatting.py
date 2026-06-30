@@ -5,7 +5,7 @@ from prometheus_cli.types import (
     StatsSummary,
     TimeSeries,
 )
-from prometheus_cli.utils import ts_to_iso
+from prometheus_cli.utils import fmt_num, ts_to_iso
 
 
 def format_stats(summaries: list[StatsSummary]) -> str:
@@ -16,13 +16,13 @@ def format_stats(summaries: list[StatsSummary]) -> str:
         lines = [
             f"series: {s.series_name}",
             f"  count: {s.count}",
-            f"  min: {s.min}",
-            f"  max: {s.max}",
-            f"  mean: {s.mean}",
-            f"  median: {s.median}",
-            f"  stdev: {s.stdev}",
-            f"  p95: {s.p95}",
-            f"  p99: {s.p99}",
+            f"  min: {fmt_num(s.min)}",
+            f"  max: {fmt_num(s.max)}",
+            f"  mean: {fmt_num(s.mean)}",
+            f"  median: {fmt_num(s.median)}",
+            f"  stdev: {fmt_num(s.stdev)}",
+            f"  p95: {fmt_num(s.p95)}",
+            f"  p99: {fmt_num(s.p99)}",
         ]
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks) + "\n"
@@ -34,7 +34,7 @@ def format_downsampled(series_name: str, points: list[DownsampledPoint]) -> str:
         start_str = ts_to_iso(p.bucket_start)
         end_str = ts_to_iso(p.bucket_end)
         lines.append(f"  bucket: {start_str} - {end_str}")
-        lines.append(f"  mean: {p.mean}")
+        lines.append(f"  mean: {fmt_num(p.mean)}")
         lines.append(f"  count: {p.count}")
         lines.append("")
     return "\n".join(lines) + "\n"
@@ -100,7 +100,7 @@ def _format_raw_table(
 
     for t in sorted(all_timestamps):
         vals = ts_to_values.get(t, {})
-        parts = [f"{vals.get(i, '')}" for i in range(len(metric_names))]
+        parts = [fmt_num(vals[i]) if i in vals else "" for i in range(len(metric_names))]
         padded = [p.ljust(len(metric_names[i])) for i, p in enumerate(parts)]
         row = f"{ts_to_iso(t)} | " + " | ".join(padded)
         lines.append(row)
@@ -131,7 +131,7 @@ def _format_downsampled_table(
         sample_count = 0
         for i in range(len(metric_names)):
             if i in data:
-                parts.append(str(data[i].mean))
+                parts.append(fmt_num(data[i].mean))
                 sample_count = max(sample_count, data[i].count)
             else:
                 parts.append("")
@@ -183,13 +183,13 @@ def format_correlation(result: CorrelationResult) -> str:
         f"series_a: {result.series_a}",
         f"series_b: {result.series_b}",
         f"n_points: {result.n_points}",
-        f"coefficient: {result.coefficient}",
-        f"p_value: {result.p_value}",
+        f"coefficient: {fmt_num(result.coefficient)}",
+        f"p_value: {fmt_num(result.p_value)}",
     ]
     if result.lag_offset is not None:
         lines.append(f"lag_offset: {result.lag_offset}")
     if result.lag_seconds is not None:
-        lines.append(f"lag_seconds: {result.lag_seconds}")
+        lines.append(f"lag_seconds: {fmt_num(result.lag_seconds)}")
     if result.lag_coefficient is not None:
-        lines.append(f"lag_coefficient: {result.lag_coefficient}")
+        lines.append(f"lag_coefficient: {fmt_num(result.lag_coefficient)}")
     return "\n".join(lines) + "\n"

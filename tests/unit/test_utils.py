@@ -1,4 +1,4 @@
-from prometheus_cli.utils import iso_to_ts, parse_duration, ts_to_iso
+from prometheus_cli.utils import fmt_num, iso_to_ts, parse_duration, ts_to_iso
 
 
 class TestTsToIso:
@@ -15,6 +15,32 @@ class TestIsoToTs:
 
     def test_round_trip(self) -> None:
         assert iso_to_ts(ts_to_iso(12345.0)) == 12345.0
+
+
+class TestFmtNum:
+    def test_trailing_decimal_noise(self) -> None:
+        assert fmt_num(5.250000000000001) == "5.25"
+
+    def test_large_number(self) -> None:
+        assert fmt_num(123456.789) == "123500"
+
+    def test_small_decimal(self) -> None:
+        assert fmt_num(0.0123456789) == "0.01235"
+
+    def test_very_small(self) -> None:
+        assert fmt_num(0.0000123) == "0.0000123"
+
+    def test_integer_value(self) -> None:
+        assert fmt_num(1.0) == "1"
+
+    def test_zero(self) -> None:
+        assert fmt_num(0.0) == "0"
+
+    def test_int_passthrough(self) -> None:
+        assert fmt_num(42) == "42"
+
+    def test_negative(self) -> None:
+        assert fmt_num(-0.847) == "-0.847"
 
 
 class TestParseDuration:

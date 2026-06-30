@@ -72,7 +72,10 @@ class TestRunMetrics:
 
         captured = capsys.readouterr()
         assert "http_requests_total" in captured.out
-        assert "up" not in captured.out.split("url:")[1].split("total:")[0] or "total: 1" in captured.out
+        assert (
+            "up" not in captured.out.split("url:")[1].split("total:")[0]
+            or "total: 1" in captured.out
+        )
 
     def test_filter_no_matches(self, capsys: pytest.CaptureFixture[str]) -> None:
         from prometheus_cli.metrics import run_metrics
