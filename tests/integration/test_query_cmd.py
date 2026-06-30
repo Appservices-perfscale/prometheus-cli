@@ -21,9 +21,9 @@ class TestQueryCmd:
         with patch("requests.get", return_value=_mock_response()):
             main(
                 [
-                    "query",
                     "--url",
                     "http://prom:9090",
+                    "query",
                     "--query",
                     "up",
                     "--start",
@@ -46,9 +46,9 @@ class TestQueryCmd:
         with patch("requests.get", return_value=_mock_response()):
             main(
                 [
-                    "query",
                     "--url",
                     "http://prom:9090",
+                    "query",
                     "--query",
                     "up",
                     "--start",
@@ -66,9 +66,9 @@ class TestQueryCmd:
         with patch("requests.get", return_value=_mock_response()):
             main(
                 [
-                    "query",
                     "--url",
                     "http://prom:9090",
+                    "query",
                     "--query",
                     "up",
                     "--start",
@@ -84,9 +84,9 @@ class TestQueryCmd:
         with patch("requests.get", return_value=_mock_response()):
             main(
                 [
-                    "query",
                     "--url",
                     "http://prom:9090",
+                    "query",
                     "--query",
                     "up",
                     "--start",
@@ -103,9 +103,9 @@ class TestQueryCmd:
             with patch("prometheus_cli.query._now_timestamp", return_value=1240.0):
                 main(
                     [
-                        "query",
                         "--url",
                         "http://prom:9090",
+                        "query",
                         "--query",
                         "up",
                         "--interval",
@@ -121,9 +121,9 @@ class TestQueryCmd:
         with patch("requests.get", return_value=_mock_response()):
             main(
                 [
-                    "query",
                     "--url",
                     "http://prom:9090",
+                    "query",
                     "--query",
                     f"@{query_file}",
                     "--start",

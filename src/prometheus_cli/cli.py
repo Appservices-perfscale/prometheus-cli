@@ -4,7 +4,6 @@ import sys
 
 def _add_query_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
     p = subparsers.add_parser("query", help="Query Prometheus and export data")
-    p.add_argument("--url", required=True, help="Prometheus API base URL")
     p.add_argument("--query", required=True, help="PromQL query or @filepath")
     p.add_argument("--start", help="Range start (ISO 8601)")
     p.add_argument("--end", help="Range end (ISO 8601), default: now")
@@ -34,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="prometheus-cli",
         description="CLI for querying Prometheus, analyzing data, and computing correlations",
     )
+    parser.add_argument("--url", help="Prometheus API base URL")
     parser.add_argument("--token", help="Bearer token for Prometheus auth")
     subparsers = parser.add_subparsers(dest="command", required=True)
     _add_query_parser(subparsers)
@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     if args.command == "query":
+        if not args.url:
+            parser.error("--url is required for the query command")
         from prometheus_cli.query import run_query
 
         run_query(args)
