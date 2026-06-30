@@ -18,7 +18,15 @@ def render_graph(series_list: list[TimeSeries], output_path: str) -> None:
 
     ax.set_xlabel("Time")
     ax.set_ylabel("Value")
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    all_ts = [t for ts in series_list for t in ts.timestamps]
+    if all_ts:
+        t_min = datetime.fromtimestamp(min(all_ts), tz=timezone.utc)
+        t_max = datetime.fromtimestamp(max(all_ts), tz=timezone.utc)
+        spans_days = t_min.date() != t_max.date()
+    else:
+        spans_days = False
+    fmt = "%Y-%m-%d %H:%M" if spans_days else "%H:%M"
+    ax.xaxis.set_major_formatter(mdates.DateFormatter(fmt))
     if series_list:
         ax.legend(fontsize="small")
 
