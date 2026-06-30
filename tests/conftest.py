@@ -1,6 +1,6 @@
 import pytest
 
-from prometheus_cli.types import DownsampledPoint, QueryResult, StatsSummary, TimeSeries
+from prometheus_cli.types import DownsampledPoint, MetricInfo, QueryResult, StatsSummary, TimeSeries
 
 
 @pytest.fixture
@@ -68,6 +68,32 @@ def sample_csv_content() -> str:
         "1970-01-01T00:19:40Z,0.0,1.0\r\n"
         "1970-01-01T00:20:40Z,1.0,1.0\r\n"
     )
+
+
+@pytest.fixture
+def sample_metrics() -> list[MetricInfo]:
+    return [
+        MetricInfo(
+            "go_gc_duration_seconds", "summary", "A summary of the GC invocation durations."
+        ),
+        MetricInfo("http_requests_total", "counter", "Total number of HTTP requests."),
+        MetricInfo("up", "gauge", "Whether the target is up."),
+    ]
+
+
+PROMETHEUS_METADATA_RESPONSE: dict = {
+    "status": "success",
+    "data": {
+        "go_gc_duration_seconds": [
+            {"type": "summary", "help": "A summary of the GC invocation durations.", "unit": ""}
+        ],
+        "http_requests_total": [
+            {"type": "counter", "help": "Total number of HTTP requests.", "unit": ""},
+            {"type": "counter", "help": "Total number of HTTP requests.", "unit": ""},
+        ],
+        "up": [{"type": "gauge", "help": "Whether the target is up.", "unit": ""}],
+    },
+}
 
 
 PROMETHEUS_RANGE_RESPONSE: dict = {

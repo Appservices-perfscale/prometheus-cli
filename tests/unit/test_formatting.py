@@ -1,12 +1,14 @@
 from prometheus_cli.formatting import (
     format_correlation,
     format_downsampled,
+    format_metrics_output,
     format_query_output,
     format_stats,
 )
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
+    MetricInfo,
     StatsSummary,
     TimeSeries,
 )
@@ -113,6 +115,79 @@ class TestFormatQueryOutput:
         output = format_query_output("up", 1000.0, 1240.0, 60.0, [sample_series])
         assert "csv:" not in output
         assert "graph:" not in output
+
+
+class TestFormatMetricsOutput:
+    def test_header_lines(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+        )
+        assert "url: http://localhost:9090" in output
+        assert "total: 3" in output
+
+    def test_table_columns(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+        )
+        assert "name" in output
+        assert "type" in output
+        assert "help" in output
+
+    def test_metric_data_in_output(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+        )
+        assert "go_gc_duration_seconds" in output
+        assert "counter" in output
+        assert "Total number of HTTP requests." in output
+
+    def test_empty_metrics(self) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=[],
+        )
+        assert "No metrics found." in output
+
+    def test_csv_path_in_output(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+            csv_path="metrics.csv",
+        )
+        assert "csv: metrics.csv" in output
+
+    def test_no_csv_path(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+        )
+        assert "csv:" not in output
+
+    def test_filter_in_header(self, sample_metrics: list[MetricInfo]) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=sample_metrics,
+            filter_str="http",
+        )
+        assert "filter: http" in output
+
+    def test_empty_filtered_message(self) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=[],
+            filter_str="nonexistent",
+        )
+        assert 'No metrics found matching "nonexistent".' in output
+
+    def test_no_filter_empty_message(self) -> None:
+        output = format_metrics_output(
+            url="http://localhost:9090",
+            metrics=[],
+        )
+        assert "No metrics found." in output
 
 
 class TestFormatCorrelation:

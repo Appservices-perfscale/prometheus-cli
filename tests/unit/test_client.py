@@ -3,9 +3,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from prometheus_cli.client import fetch_range, load_query
-from prometheus_cli.types import QueryResult
-from tests.conftest import PROMETHEUS_RANGE_RESPONSE
+from prometheus_cli.client import fetch_metadata, fetch_range, load_query
+from prometheus_cli.types import MetricInfo, QueryResult
+from tests.conftest import PROMETHEUS_METADATA_RESPONSE, PROMETHEUS_RANGE_RESPONSE
 
 
 class TestLoadQuery:
@@ -100,3 +100,97 @@ class TestFetchRange:
             result = fetch_range("http://prom:9090", "count(up)", 0.0, 100.0, 15.0, None)
 
         assert result.series[0].metric_name == "count(up)"
+
+
+class TestFetchMetadata:
+    def test_successful_fetch(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = PROMETHEUS_METADATA_RESPONSE
+
+        with patch("requests.get", return_value=mock_response) as mock_get:
+            result = fetch_metadata(url="http://prom:9090", token=None)
+
+        assert len(result) == 3
+        assert all(isinstance(m, MetricInfo) for m in result)
+        assert result[0].name == "go_gc_duration_seconds"
+        assert result[1].name == "http_requests_total"
+        assert result[2].name == "up"
+        mock_get.assert_called_once()
+
+    def test_sorted_alphabetically(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = PROMETHEUS_METADATA_RESPONSE
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_metadata(url="http://prom:9090", token=None)
+
+        names = [m.name for m in result]
+        assert names == sorted(names)
+
+    def test_deduplicates_entries(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = PROMETHEUS_METADATA_RESPONSE
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_metadata(url="http://prom:9090", token=None)
+
+        names = [m.name for m in result]
+        assert len(names) == len(set(names))
+
+    def test_with_bearer_token(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"status": "success", "data": {}}
+
+        with patch("requests.get", return_value=mock_response) as mock_get:
+            fetch_metadata("http://prom:9090", token="my-token")  # nosec B106
+
+        call_kwargs = mock_get.call_args
+        assert call_kwargs.kwargs["headers"]["Authorization"] == "Bearer my-token"
+
+    def test_empty_metadata(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"status": "success", "data": {}}
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_metadata("http://prom:9090", token=None)
+
+        assert result == []
+
+    def test_missing_help_text(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": {"my_metric": [{"type": "gauge", "help": "", "unit": ""}]},
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_metadata("http://prom:9090", token=None)
+
+        assert result[0].help == ""
+
+    def test_missing_type(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": {"my_metric": [{"type": "", "help": "Some help", "unit": ""}]},
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_metadata("http://prom:9090", token=None)
+
+        assert result[0].type == "unknown"
+
+    def test_http_error(self) -> None:
+        mock_response = MagicMock()
+        mock_response.raise_for_status.side_effect = Exception("500 Server Error")
+
+        with patch("requests.get", return_value=mock_response):
+            with pytest.raises(Exception):
+                fetch_metadata("http://prom:9090", token=None)

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import requests
 
-from prometheus_cli.types import QueryResult, TimeSeries
+from prometheus_cli.types import MetricInfo, QueryResult, TimeSeries
 
 
 def load_query(query_arg: str) -> str:
@@ -55,3 +55,28 @@ def fetch_range(
         series_list.append(TimeSeries(metric_name, labels, timestamps, values))
 
     return QueryResult(query, start, end, step, series_list)
+
+
+def fetch_metadata(url: str, token: str | None) -> list[MetricInfo]:
+    headers: dict[str, str] = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    api_url = f"{url.rstrip('/')}/api/v1/metadata"
+    response = requests.get(api_url, headers=headers, timeout=30)
+    response.raise_for_status()
+
+    data = response.json().get("data", {})
+
+    metrics: list[MetricInfo] = []
+    for name, entries in data.items():
+        help_text = ""
+        metric_type = "unknown"
+        for entry in entries:
+            if not help_text and entry.get("help"):
+                help_text = entry["help"]
+            if metric_type == "unknown" and entry.get("type"):
+                metric_type = entry["type"]
+        metrics.append(MetricInfo(name, metric_type, help_text))
+
+    return sorted(metrics, key=lambda m: m.name)

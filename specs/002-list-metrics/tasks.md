@@ -19,8 +19,8 @@
 
 **Purpose**: Shared data type needed by all stories
 
-- [ ] T001 Add MetricInfo frozen dataclass to src/prometheus_cli/types.py
-- [ ] T002 Add unit tests for MetricInfo in tests/unit/test_types.py
+- [x] T001 Add MetricInfo frozen dataclass to src/prometheus_cli/types.py
+- [x] T002 Add unit tests for MetricInfo in tests/unit/test_types.py
 
 ---
 
@@ -30,10 +30,10 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T003 Write unit tests for fetch_metadata() in tests/unit/test_client.py (RED phase — tests must fail)
-- [ ] T004 Implement fetch_metadata() in src/prometheus_cli/client.py — call /api/v1/metadata, parse response, dedup by metric name, return list[MetricInfo] sorted alphabetically
-- [ ] T005 Add _add_metrics_parser() to src/prometheus_cli/cli.py — register `metrics` subcommand with --filter and --csv arguments
-- [ ] T006 Wire `metrics` command in main() dispatch in src/prometheus_cli/cli.py
+- [x] T003 Write unit tests for fetch_metadata() in tests/unit/test_client.py (RED phase — tests must fail)
+- [x] T004 Implement fetch_metadata() in src/prometheus_cli/client.py — call /api/v1/metadata, parse response, dedup by metric name, return list[MetricInfo] sorted alphabetically
+- [x] T005 Add _add_metrics_parser() to src/prometheus_cli/cli.py — register `metrics` subcommand with --filter and --csv arguments
+- [x] T006 Wire `metrics` command in main() dispatch in src/prometheus_cli/cli.py
 
 **Checkpoint**: Foundation ready — `prometheus-cli metrics --help` works, fetch_metadata() tested
 
@@ -49,14 +49,14 @@
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T007 [P] [US1] Write unit tests for format_metrics_output() in tests/unit/test_formatting.py — test header lines (url, total), tabular output, empty list case
-- [ ] T008 [P] [US1] Write orchestration tests for run_metrics() in tests/unit/test_metrics_orchestration.py — test success path, connection error handling, missing --url error
+- [x] T007 [P] [US1] Write unit tests for format_metrics_output() in tests/unit/test_formatting.py — test header lines (url, total), tabular output, empty list case
+- [x] T008 [P] [US1] Write orchestration tests for run_metrics() in tests/unit/test_metrics_orchestration.py — test success path, connection error handling, missing --url error
 
 ### Implementation for User Story 1
 
-- [ ] T009 [US1] Implement format_metrics_output() in src/prometheus_cli/formatting.py — header with url + total count, pipe-separated table with name/type/help columns
-- [ ] T010 [US1] Create src/prometheus_cli/metrics.py with run_metrics() — orchestrate: resolve token, fetch metadata, format output, print. Handle errors with stderr + sys.exit(1)
-- [ ] T011 [US1] Verify all tests pass: `make test && make check-all`
+- [x] T009 [US1] Implement format_metrics_output() in src/prometheus_cli/formatting.py — header with url + total count, pipe-separated table with name/type/help columns
+- [x] T010 [US1] Create src/prometheus_cli/metrics.py with run_metrics() — orchestrate: resolve token, fetch metadata, format output, print. Handle errors with stderr + sys.exit(1)
+- [x] T011 [US1] Verify all tests pass: `make test && make check-all`
 
 **Checkpoint**: US1 complete — `prometheus-cli metrics --url <URL>` shows full metrics table
 
@@ -70,14 +70,14 @@
 
 ### Tests for User Story 2
 
-- [ ] T012 [P] [US2] Add filter tests to tests/unit/test_formatting.py — filtered output shows correct total, header includes filter value
-- [ ] T013 [P] [US2] Add filter tests to tests/unit/test_metrics_orchestration.py — verify filtering logic, empty filter result message
+- [x] T012 [P] [US2] Add filter tests to tests/unit/test_formatting.py — filtered output shows correct total, header includes filter value
+- [x] T013 [P] [US2] Add filter tests to tests/unit/test_metrics_orchestration.py — verify filtering logic, empty filter result message
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Add filtering logic to run_metrics() in src/prometheus_cli/metrics.py — case-insensitive substring match on metric name, pass filter string to formatter
-- [ ] T015 [US2] Update format_metrics_output() in src/prometheus_cli/formatting.py — show `filter:` in header, show "No metrics found matching..." message when empty after filter
-- [ ] T016 [US2] Verify all tests pass: `make test && make check-all`
+- [x] T014 [US2] Add filtering logic to run_metrics() in src/prometheus_cli/metrics.py — case-insensitive substring match on metric name, pass filter string to formatter
+- [x] T015 [US2] Update format_metrics_output() in src/prometheus_cli/formatting.py — show `filter:` in header, show "No metrics found matching..." message when empty after filter
+- [x] T016 [US2] Verify all tests pass: `make test && make check-all`
 
 **Checkpoint**: US2 complete — `--filter` narrows results, shows "no matches" message when appropriate
 
@@ -91,14 +91,14 @@
 
 ### Tests for User Story 3
 
-- [ ] T017 [P] [US3] Write CSV export tests in tests/unit/test_metrics_orchestration.py — verify CSV file created with name/type/help columns, verify stdout shows csv path
+- [x] T017 [P] [US3] Write CSV export tests in tests/unit/test_metrics_orchestration.py — verify CSV file created with name/type/help columns, verify stdout shows csv path
 
 ### Implementation for User Story 3
 
-- [ ] T018 [US3] Add write_metrics_csv() function to src/prometheus_cli/metrics.py — write name,type,help columns using csv.writer
-- [ ] T019 [US3] Wire CSV export in run_metrics() in src/prometheus_cli/metrics.py — call write_metrics_csv() when --csv provided, append csv path to formatter
-- [ ] T020 [US3] Update format_metrics_output() in src/prometheus_cli/formatting.py — append `csv: <path>` line when csv_path provided
-- [ ] T021 [US3] Verify all tests pass: `make test && make check-all`
+- [x] T018 [US3] Add write_metrics_csv() function to src/prometheus_cli/metrics.py — write name,type,help columns using csv.writer
+- [x] T019 [US3] Wire CSV export in run_metrics() in src/prometheus_cli/metrics.py — call write_metrics_csv() when --csv provided, append csv path to formatter
+- [x] T020 [US3] Update format_metrics_output() in src/prometheus_cli/formatting.py — append `csv: <path>` line when csv_path provided
+- [x] T021 [US3] Verify all tests pass: `make test && make check-all`
 
 **Checkpoint**: All user stories independently functional
 
@@ -108,8 +108,8 @@
 
 **Purpose**: Final validation across all stories
 
-- [ ] T022 Run full quickstart.md validation scenarios against a live Prometheus instance
-- [ ] T023 Run `make test && make check-all` — final pass
+- [x] T022 Run full quickstart.md validation scenarios against a live Prometheus instance
+- [x] T023 Run `make test && make check-all` — final pass
 
 ---
 

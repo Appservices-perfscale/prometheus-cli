@@ -3,6 +3,7 @@ import pytest
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
+    MetricInfo,
     QueryResult,
     StatsSummary,
     TimeSeries,
@@ -87,3 +88,24 @@ class TestDownsampledPoint:
     def test_valid_creation(self) -> None:
         dp = DownsampledPoint(100.0, 200.0, 0.5, 10)
         assert dp.mean == 0.5
+
+
+class TestMetricInfo:
+    def test_valid_creation(self) -> None:
+        mi = MetricInfo("http_requests_total", "counter", "Total HTTP requests.")
+        assert mi.name == "http_requests_total"
+        assert mi.type == "counter"
+        assert mi.help == "Total HTTP requests."
+
+    def test_empty_help(self) -> None:
+        mi = MetricInfo("up", "gauge", "")
+        assert mi.help == ""
+
+    def test_unknown_type(self) -> None:
+        mi = MetricInfo("custom_metric", "unknown", "Some metric")
+        assert mi.type == "unknown"
+
+    def test_frozen(self) -> None:
+        mi = MetricInfo("up", "gauge", "Up status")
+        with pytest.raises(AttributeError):
+            mi.name = "down"  # type: ignore[misc]

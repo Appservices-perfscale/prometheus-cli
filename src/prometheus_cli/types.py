@@ -77,3 +77,10 @@ class DownsampledPoint:
     bucket_end: float
     mean: float
     count: int
+
+
+@dataclass(frozen=True)
+class MetricInfo:
+    name: str
+    type: str
+    help: str

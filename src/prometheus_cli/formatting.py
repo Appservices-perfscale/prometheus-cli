@@ -1,6 +1,7 @@
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
+    MetricInfo,
     StatsSummary,
     TimeSeries,
 )
@@ -138,6 +139,43 @@ def _format_downsampled_table(
         padded = [p.ljust(len(col_headers[i])) for i, p in enumerate(parts)]
         row = f"{ts_to_iso(t)} | " + " | ".join(padded)
         lines.append(row)
+
+
+def format_metrics_output(
+    url: str,
+    metrics: list[MetricInfo],
+    filter_str: str | None = None,
+    csv_path: str | None = None,
+) -> str:
+    lines: list[str] = []
+
+    lines.append(f"url: {url}")
+    if filter_str:
+        lines.append(f"filter: {filter_str}")
+    lines.append(f"total: {len(metrics)}")
+    lines.append("")
+
+    if not metrics:
+        if filter_str:
+            lines.append(f'No metrics found matching "{filter_str}".')
+        else:
+            lines.append("No metrics found.")
+    else:
+        name_width = max(len(m.name) for m in metrics)
+        name_width = max(name_width, 4)
+        type_width = max(len(m.type) for m in metrics)
+        type_width = max(type_width, 4)
+
+        header = f"{'name':<{name_width}} | {'type':<{type_width}} | help"
+        lines.append(header)
+        for m in metrics:
+            lines.append(f"{m.name:<{name_width}} | {m.type:<{type_width}} | {m.help}")
+
+    lines.append("")
+    if csv_path:
+        lines.append(f"csv: {csv_path}")
+
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def format_correlation(result: CorrelationResult) -> str:
