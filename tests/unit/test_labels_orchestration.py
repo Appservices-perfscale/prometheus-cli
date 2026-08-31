@@ -6,27 +6,22 @@ from unittest.mock import patch
 
 import pytest
 
-from prometheus_cli.types import LabelInfo
-
 
 class TestRunLabels:
     def test_success_prints_output(self, capsys: pytest.CaptureFixture[str]) -> None:
         from prometheus_cli.labels import run_labels
 
-        labels = [
-            LabelInfo("instance", ["db:9090", "web:9090"]),
-            LabelInfo("job", ["database", "webapp"]),
-        ]
+        labels = ["instance", "job"]
         args = Namespace(url="http://localhost:9090", token=None, metric="up", csv_path=None)
 
         with patch("prometheus_cli.labels.resolve_token", return_value=None):
-            with patch("prometheus_cli.labels.fetch_label_values", return_value=labels):
+            with patch("prometheus_cli.labels.fetch_label_names", return_value=labels):
                 run_labels(args)
 
         captured = capsys.readouterr()
         assert "metric: up" in captured.out
         assert "instance" in captured.out
-        assert "db:9090, web:9090" in captured.out
+        assert "job" in captured.out
 
     def test_connection_error_exits(self) -> None:
         from prometheus_cli.labels import run_labels
@@ -35,7 +30,7 @@ class TestRunLabels:
 
         with patch("prometheus_cli.labels.resolve_token", return_value=None):
             with patch(
-                "prometheus_cli.labels.fetch_label_values",
+                "prometheus_cli.labels.fetch_label_names",
                 side_effect=Exception("Connection refused"),
             ):
                 with pytest.raises(SystemExit) as exc_info:
@@ -49,7 +44,7 @@ class TestRunLabels:
 
         with patch("prometheus_cli.labels.resolve_token", return_value=None):
             with patch(
-                "prometheus_cli.labels.fetch_label_values",
+                "prometheus_cli.labels.fetch_label_names",
                 side_effect=Exception("Connection refused"),
             ):
                 with pytest.raises(SystemExit):
@@ -62,10 +57,7 @@ class TestRunLabels:
     def test_csv_export(self, capsys: pytest.CaptureFixture[str]) -> None:
         from prometheus_cli.labels import run_labels
 
-        labels = [
-            LabelInfo("instance", ["db:9090", "web:9090"]),
-            LabelInfo("job", ["database", "webapp"]),
-        ]
+        labels = ["instance", "job"]
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
             csv_path = f.name
@@ -73,7 +65,7 @@ class TestRunLabels:
         args = Namespace(url="http://localhost:9090", token=None, metric="up", csv_path=csv_path)
 
         with patch("prometheus_cli.labels.resolve_token", return_value=None):
-            with patch("prometheus_cli.labels.fetch_label_values", return_value=labels):
+            with patch("prometheus_cli.labels.fetch_label_names", return_value=labels):
                 run_labels(args)
 
         captured = capsys.readouterr()
@@ -85,8 +77,6 @@ class TestRunLabels:
 
         assert len(rows) == 2
         assert rows[0]["label"] == "instance"
-        assert rows[0]["count"] == "2"
-        assert rows[0]["values"] == "db:9090, web:9090"
         assert rows[1]["label"] == "job"
 
         Path(csv_path).unlink()
@@ -94,7 +84,7 @@ class TestRunLabels:
     def test_csv_columns(self) -> None:
         from prometheus_cli.labels import run_labels
 
-        labels = [LabelInfo("job", ["database"])]
+        labels = ["job"]
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
             csv_path = f.name
@@ -102,13 +92,13 @@ class TestRunLabels:
         args = Namespace(url="http://localhost:9090", token=None, metric="up", csv_path=csv_path)
 
         with patch("prometheus_cli.labels.resolve_token", return_value=None):
-            with patch("prometheus_cli.labels.fetch_label_values", return_value=labels):
+            with patch("prometheus_cli.labels.fetch_label_names", return_value=labels):
                 run_labels(args)
 
         with open(csv_path, newline="") as f:
             reader = csv.reader(f)
             header = next(reader)
 
-        assert header == ["label", "count", "values"]
+        assert header == ["label"]
 
         Path(csv_path).unlink()

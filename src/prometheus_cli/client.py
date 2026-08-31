@@ -2,7 +2,7 @@ from pathlib import Path
 
 import requests
 
-from prometheus_cli.types import LabelInfo, MetricInfo, QueryResult, TimeSeries
+from prometheus_cli.types import MetricInfo, QueryResult, TimeSeries
 
 
 def load_query(query_arg: str) -> str:
@@ -82,11 +82,11 @@ def fetch_metadata(url: str, token: str | None) -> list[MetricInfo]:
     return sorted(metrics, key=lambda m: m.name)
 
 
-def fetch_label_values(url: str, metric: str, token: str | None) -> list[LabelInfo]:
-    """Fetch distinct label names and values for a metric.
+def fetch_label_names(url: str, metric: str, token: str | None) -> list[str]:
+    """Fetch distinct label names for a metric.
 
     Queries /api/v1/series?match[]=<metric> once, unions label names across all
-    matching series (excluding __name__), and collects distinct values per label.
+    matching series, excluding __name__.
     """
     headers: dict[str, str] = {}
     if token:
@@ -100,14 +100,11 @@ def fetch_label_values(url: str, metric: str, token: str | None) -> list[LabelIn
 
     data = response.json().get("data", [])
 
-    value_sets: dict[str, set[str]] = {}
+    names: set[str] = set()
     for item in data:
-        for name, value in item.items():
+        for name in item:
             if name == "__name__":
                 continue
-            value_sets.setdefault(name, set()).add(value)
+            names.add(name)
 
-    return sorted(
-        (LabelInfo(name, sorted(values)) for name, values in value_sets.items()),
-        key=lambda li: li.name,
-    )
+    return sorted(names)

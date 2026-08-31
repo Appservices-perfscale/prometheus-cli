@@ -1,7 +1,6 @@
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
-    LabelInfo,
     MetricInfo,
     StatsSummary,
     TimeSeries,
@@ -182,10 +181,10 @@ def format_metrics_output(
 def format_labels_output(
     url: str,
     metric: str,
-    labels: list[LabelInfo],
+    labels: list[str],
     csv_path: str | None = None,
 ) -> str:
-    """Format distinct labels for a metric into a text table."""
+    """Format distinct label names for a metric."""
     lines: list[str] = []
 
     lines.append(f"url: {url}")
@@ -196,17 +195,7 @@ def format_labels_output(
     if not labels:
         lines.append(f'No labels found for metric "{metric}".')
     else:
-        name_width = max(len(li.name) for li in labels)
-        name_width = max(name_width, len("label"))
-        count_width = max(len(str(len(li.values))) for li in labels)
-        count_width = max(count_width, len("count"))
-
-        header = f"{'label':<{name_width}} | {'count':>{count_width}} | values"
-        lines.append(header)
-        for li in labels:
-            values_str = ", ".join(li.values)
-            line = f"{li.name:<{name_width}} | {len(li.values):>{count_width}} | {values_str}"
-            lines.append(line)
+        lines.extend(labels)
 
     lines.append("")
     if csv_path:

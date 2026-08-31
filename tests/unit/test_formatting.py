@@ -9,7 +9,6 @@ from prometheus_cli.formatting import (
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
-    LabelInfo,
     MetricInfo,
     StatsSummary,
     TimeSeries,
@@ -212,36 +211,33 @@ class TestFormatCorrelation:
 
 
 class TestFormatLabelsOutput:
-    def test_header_lines(self, sample_labels: list[LabelInfo]) -> None:
+    def test_header_lines(self) -> None:
         output = format_labels_output(
             url="http://localhost:9090",
             metric="up",
-            labels=sample_labels,
+            labels=["instance", "job"],
         )
         assert "url: http://localhost:9090" in output
         assert "metric: up" in output
         assert "total_labels: 2" in output
 
-    def test_table_columns(self, sample_labels: list[LabelInfo]) -> None:
+    def test_label_names_in_output(self) -> None:
         output = format_labels_output(
             url="http://localhost:9090",
             metric="up",
-            labels=sample_labels,
+            labels=["instance", "job"],
         )
-        assert "label" in output
-        assert "count" in output
-        assert "values" in output
+        assert "instance" in output.split("total_labels: 2\n\n", 1)[1]
+        assert "job" in output.split("total_labels: 2\n\n", 1)[1]
 
-    def test_label_data_in_output(self, sample_labels: list[LabelInfo]) -> None:
+    def test_no_values_in_output(self) -> None:
         output = format_labels_output(
             url="http://localhost:9090",
             metric="up",
-            labels=sample_labels,
+            labels=["instance", "job"],
         )
-        assert "instance" in output
-        assert "job" in output
-        assert "db:9090, web:9090" in output
-        assert "database, webapp" in output
+        assert "db:9090" not in output
+        assert "| count |" not in output
 
     def test_empty_labels(self) -> None:
         output = format_labels_output(
@@ -251,19 +247,19 @@ class TestFormatLabelsOutput:
         )
         assert 'No labels found for metric "nonexistent".' in output
 
-    def test_csv_path_in_output(self, sample_labels: list[LabelInfo]) -> None:
+    def test_csv_path_in_output(self) -> None:
         output = format_labels_output(
             url="http://localhost:9090",
             metric="up",
-            labels=sample_labels,
+            labels=["instance", "job"],
             csv_path="labels.csv",
         )
         assert "csv: labels.csv" in output
 
-    def test_no_csv_path(self, sample_labels: list[LabelInfo]) -> None:
+    def test_no_csv_path(self) -> None:
         output = format_labels_output(
             url="http://localhost:9090",
             metric="up",
-            labels=sample_labels,
+            labels=["instance", "job"],
         )
         assert "csv:" not in output

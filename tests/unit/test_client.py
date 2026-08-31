@@ -3,8 +3,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from prometheus_cli.client import fetch_label_values, fetch_metadata, fetch_range, load_query
-from prometheus_cli.types import LabelInfo, MetricInfo, QueryResult
+from prometheus_cli.client import (
+    fetch_label_names,
+    fetch_metadata,
+    fetch_range,
+    load_query,
+)
+from prometheus_cli.types import MetricInfo, QueryResult
 from tests.conftest import (
     PROMETHEUS_METADATA_RESPONSE,
     PROMETHEUS_RANGE_RESPONSE,
@@ -200,21 +205,16 @@ class TestFetchMetadata:
                 fetch_metadata("http://prom:9090", token=None)
 
 
-class TestFetchLabelValues:
+class TestFetchLabelNames:
     def test_successful_fetch(self) -> None:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = PROMETHEUS_SERIES_RESPONSE
 
         with patch("requests.get", return_value=mock_response) as mock_get:
-            result = fetch_label_values(url="http://prom:9090", metric="up", token=None)
+            result = fetch_label_names(url="http://prom:9090", metric="up", token=None)
 
-        assert len(result) == 2
-        assert all(isinstance(li, LabelInfo) for li in result)
-        assert result[0].name == "instance"
-        assert result[0].values == ["db:9090", "web:9090"]
-        assert result[1].name == "job"
-        assert result[1].values == ["database", "webapp"]
+        assert result == ["instance", "job"]
         mock_get.assert_called_once()
 
     def test_uses_match_selector(self) -> None:
@@ -223,7 +223,7 @@ class TestFetchLabelValues:
         mock_response.json.return_value = {"status": "success", "data": []}
 
         with patch("requests.get", return_value=mock_response) as mock_get:
-            fetch_label_values("http://prom:9090", "up", None)
+            fetch_label_names("http://prom:9090", "up", None)
 
         params = mock_get.call_args.kwargs["params"]
         assert params["match[]"] == "up"
@@ -234,7 +234,7 @@ class TestFetchLabelValues:
         mock_response.json.return_value = {"status": "success", "data": []}
 
         with patch("requests.get", return_value=mock_response) as mock_get:
-            fetch_label_values("http://prom:9090", "up", token="my-token")  # nosec B106
+            fetch_label_names("http://prom:9090", "up", token="my-token")  # nosec B106
 
         call_kwargs = mock_get.call_args
         assert call_kwargs.kwargs["headers"]["Authorization"] == "Bearer my-token"
@@ -248,9 +248,9 @@ class TestFetchLabelValues:
         }
 
         with patch("requests.get", return_value=mock_response):
-            result = fetch_label_values("http://prom:9090", "up", None)
+            result = fetch_label_names("http://prom:9090", "up", None)
 
-        assert [li.name for li in result] == ["job"]
+        assert result == ["job"]
 
     def test_empty_series(self) -> None:
         mock_response = MagicMock()
@@ -258,27 +258,26 @@ class TestFetchLabelValues:
         mock_response.json.return_value = {"status": "success", "data": []}
 
         with patch("requests.get", return_value=mock_response):
-            result = fetch_label_values("http://prom:9090", "nonexistent", None)
+            result = fetch_label_names("http://prom:9090", "nonexistent", None)
 
         assert result == []
 
-    def test_values_sorted_deduped(self) -> None:
+    def test_names_sorted_unique(self) -> None:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
             "status": "success",
             "data": [
-                {"__name__": "up", "job": "b"},
-                {"__name__": "up", "job": "a"},
-                {"__name__": "up", "job": "b"},
+                {"__name__": "up", "job": "x", "zone": "1"},
+                {"__name__": "up", "zone": "2", "region": "y"},
+                {"__name__": "up", "job": "z"},
             ],
         }
 
         with patch("requests.get", return_value=mock_response):
-            result = fetch_label_values("http://prom:9090", "up", None)
+            result = fetch_label_names("http://prom:9090", "up", None)
 
-        assert result[0].name == "job"
-        assert result[0].values == ["a", "b"]
+        assert result == ["job", "region", "zone"]
 
     def test_http_error(self) -> None:
         mock_response = MagicMock()
@@ -286,4 +285,4 @@ class TestFetchLabelValues:
 
         with patch("requests.get", return_value=mock_response):
             with pytest.raises(Exception):
-                fetch_label_values("http://prom:9090", "up", None)
+                fetch_label_names("http://prom:9090", "up", None)

@@ -2,7 +2,6 @@ import pytest
 
 from prometheus_cli.types import (
     DownsampledPoint,
-    LabelInfo,
     MetricInfo,
     QueryResult,
     StatsSummary,
@@ -110,14 +109,6 @@ PROMETHEUS_SERIES_RESPONSE: dict = {
         {"__name__": "up", "instance": "db:9090", "job": "database"},
     ],
 }
-
-
-@pytest.fixture
-def sample_labels() -> list[LabelInfo]:
-    return [
-        LabelInfo("instance", ["db:9090", "web:9090"]),
-        LabelInfo("job", ["database", "webapp"]),
-    ]
 
 
 PROMETHEUS_RANGE_RESPONSE: dict = {

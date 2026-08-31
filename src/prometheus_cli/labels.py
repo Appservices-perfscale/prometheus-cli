@@ -3,9 +3,8 @@ import csv
 import sys
 
 from prometheus_cli.auth import resolve_token
-from prometheus_cli.client import fetch_label_values
+from prometheus_cli.client import fetch_label_names
 from prometheus_cli.formatting import format_labels_output
-from prometheus_cli.types import LabelInfo
 
 
 def run_labels(args: argparse.Namespace) -> None:
@@ -13,7 +12,7 @@ def run_labels(args: argparse.Namespace) -> None:
     token = resolve_token(args.token)
 
     try:
-        labels = fetch_label_values(args.url, args.metric, token)
+        labels = fetch_label_names(args.url, args.metric, token)
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
@@ -31,10 +30,10 @@ def run_labels(args: argparse.Namespace) -> None:
     )
 
 
-def write_labels_csv(labels: list[LabelInfo], path: str) -> None:
-    """Write label rows (label, count, values) to a CSV file."""
+def write_labels_csv(labels: list[str], path: str) -> None:
+    """Write label names to a CSV file, one per row."""
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["label", "count", "values"])
-        for li in labels:
-            writer.writerow([li.name, len(li.values), ", ".join(li.values)])
+        writer.writerow(["label"])
+        for name in labels:
+            writer.writerow([name])
