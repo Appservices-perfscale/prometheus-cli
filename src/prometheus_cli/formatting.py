@@ -204,6 +204,42 @@ def format_labels_output(
     return "\n".join(lines).rstrip() + "\n"
 
 
+def format_label_values_output(
+    url: str,
+    metric: str,
+    label_values: dict[str, list[str]],
+    csv_path: str | None = None,
+) -> str:
+    """Format distinct label names and their values for a metric into a table."""
+    lines: list[str] = []
+
+    lines.append(f"url: {url}")
+    lines.append(f"metric: {metric}")
+    lines.append(f"total_labels: {len(label_values)}")
+    lines.append("")
+
+    if not label_values:
+        lines.append(f'No labels found for metric "{metric}".')
+    else:
+        name_width = max(len(name) for name in label_values)
+        name_width = max(name_width, len("label"))
+        count_width = max(len(str(len(vals))) for vals in label_values.values())
+        count_width = max(count_width, len("count"))
+
+        header = f"{'label':<{name_width}} | {'count':>{count_width}} | values"
+        lines.append(header)
+        for name, vals in label_values.items():
+            values_str = ", ".join(vals)
+            line = f"{name:<{name_width}} | {len(vals):>{count_width}} | {values_str}"
+            lines.append(line)
+
+    lines.append("")
+    if csv_path:
+        lines.append(f"csv: {csv_path}")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def format_correlation(result: CorrelationResult) -> str:
     lines = [
         f"series_a: {result.series_a}",

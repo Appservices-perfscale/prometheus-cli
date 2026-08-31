@@ -1,6 +1,7 @@
 from prometheus_cli.formatting import (
     format_correlation,
     format_downsampled,
+    format_label_values_output,
     format_labels_output,
     format_metrics_output,
     format_query_output,
@@ -261,5 +262,62 @@ class TestFormatLabelsOutput:
             url="http://localhost:9090",
             metric="up",
             labels=["instance", "job"],
+        )
+        assert "csv:" not in output
+
+
+class TestFormatLabelValuesOutput:
+    def test_header_lines(self, sample_label_values: dict[str, list[str]]) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="up",
+            label_values=sample_label_values,
+        )
+        assert "url: http://localhost:9090" in output
+        assert "metric: up" in output
+        assert "total_labels: 2" in output
+
+    def test_table_columns(self, sample_label_values: dict[str, list[str]]) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="up",
+            label_values=sample_label_values,
+        )
+        assert "| count |" in output
+        assert "| values" in output
+
+    def test_values_in_output(self, sample_label_values: dict[str, list[str]]) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="up",
+            label_values=sample_label_values,
+        )
+        assert "instance" in output
+        assert "job" in output
+        assert "db:9090, web:9090" in output
+        assert "database, webapp" in output
+
+    def test_empty_labels(self) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="nonexistent",
+            label_values={},
+        )
+        assert 'No labels found for metric "nonexistent".' in output
+
+    def test_csv_path_in_output(self, sample_label_values: dict[str, list[str]]) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="up",
+            label_values=sample_label_values,
+            csv_path="labels.csv",
+        )
+        assert "csv: labels.csv" in output
+
+    def test_no_csv_path(self, sample_label_values: dict[str, list[str]]) -> None:
+        output = format_label_values_output(
+            url="http://localhost:9090",
+            metric="up",
+            label_values=sample_label_values,
         )
         assert "csv:" not in output

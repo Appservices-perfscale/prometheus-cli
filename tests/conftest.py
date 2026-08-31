@@ -111,6 +111,14 @@ PROMETHEUS_SERIES_RESPONSE: dict = {
 }
 
 
+@pytest.fixture
+def sample_label_values() -> dict[str, list[str]]:
+    return {
+        "instance": ["db:9090", "web:9090"],
+        "job": ["database", "webapp"],
+    }
+
+
 PROMETHEUS_RANGE_RESPONSE: dict = {
     "status": "success",
     "data": {

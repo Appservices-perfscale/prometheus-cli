@@ -108,3 +108,32 @@ def fetch_label_names(url: str, metric: str, token: str | None) -> list[str]:
             names.add(name)
 
     return sorted(names)
+
+
+def fetch_label_values(url: str, metric: str, token: str | None) -> dict[str, list[str]]:
+    """Fetch distinct label names and their values for a metric.
+
+    Queries /api/v1/series?match[]=<metric> once, unions label names across
+    matching series (excluding __name__), and collects distinct values per name.
+    Returns dict mapping label name to sorted value list, sorted by name.
+    """
+    headers: dict[str, str] = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    api_url = f"{url.rstrip('/')}/api/v1/series"
+    params = {"match[]": metric}
+
+    response = requests.get(api_url, params=params, headers=headers, timeout=30)
+    response.raise_for_status()
+
+    data = response.json().get("data", [])
+
+    value_sets: dict[str, set[str]] = {}
+    for item in data:
+        for name, value in item.items():
+            if name == "__name__":
+                continue
+            value_sets.setdefault(name, set()).add(value)
+
+    return {name: sorted(values) for name, values in sorted(value_sets.items())}

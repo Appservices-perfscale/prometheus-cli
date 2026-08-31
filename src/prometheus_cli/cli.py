@@ -27,8 +27,9 @@ def _add_metrics_parser(subparsers: argparse._SubParsersAction) -> None:  # type
 
 
 def _add_labels_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
-    p = subparsers.add_parser("labels", help="List distinct label names and values for a metric")
+    p = subparsers.add_parser("labels", help="List distinct labels for a metric")
     p.add_argument("metric", help="Metric name (e.g. node_load1)")
+    p.add_argument("--with-values", action="store_true", help="Also list distinct values per label")
     p.add_argument("--csv", dest="csv_path", help="Output CSV file path")
 
 
