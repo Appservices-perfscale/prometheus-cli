@@ -26,6 +26,12 @@ def _add_metrics_parser(subparsers: argparse._SubParsersAction) -> None:  # type
     p.add_argument("--csv", dest="csv_path", help="Output CSV file path")
 
 
+def _add_labels_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    p = subparsers.add_parser("labels", help="List distinct label names and values for a metric")
+    p.add_argument("metric", help="Metric name (e.g. node_load1)")
+    p.add_argument("--csv", dest="csv_path", help="Output CSV file path")
+
+
 def _add_correlate_parser(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
     p = subparsers.add_parser("correlate", help="Correlate two datasets")
     p.add_argument("file1", help="First CSV file")
@@ -46,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_analyze_parser(subparsers)
     _add_correlate_parser(subparsers)
     _add_metrics_parser(subparsers)
+    _add_labels_parser(subparsers)
     return parser
 
 
@@ -73,6 +80,12 @@ def main(argv: list[str] | None = None) -> None:
         from prometheus_cli.metrics import run_metrics
 
         run_metrics(args)
+    elif args.command == "labels":
+        if not args.url:
+            parser.error("--url is required for the labels command")
+        from prometheus_cli.labels import run_labels
+
+        run_labels(args)
     else:
         parser.print_help()
         sys.exit(2)

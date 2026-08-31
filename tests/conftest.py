@@ -1,6 +1,13 @@
 import pytest
 
-from prometheus_cli.types import DownsampledPoint, MetricInfo, QueryResult, StatsSummary, TimeSeries
+from prometheus_cli.types import (
+    DownsampledPoint,
+    LabelInfo,
+    MetricInfo,
+    QueryResult,
+    StatsSummary,
+    TimeSeries,
+)
 
 
 @pytest.fixture
@@ -94,6 +101,23 @@ PROMETHEUS_METADATA_RESPONSE: dict = {
         "up": [{"type": "gauge", "help": "Whether the target is up.", "unit": ""}],
     },
 }
+
+
+PROMETHEUS_SERIES_RESPONSE: dict = {
+    "status": "success",
+    "data": [
+        {"__name__": "up", "instance": "web:9090", "job": "webapp"},
+        {"__name__": "up", "instance": "db:9090", "job": "database"},
+    ],
+}
+
+
+@pytest.fixture
+def sample_labels() -> list[LabelInfo]:
+    return [
+        LabelInfo("instance", ["db:9090", "web:9090"]),
+        LabelInfo("job", ["database", "webapp"]),
+    ]
 
 
 PROMETHEUS_RANGE_RESPONSE: dict = {

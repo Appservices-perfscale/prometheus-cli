@@ -1,6 +1,7 @@
 from prometheus_cli.types import (
     CorrelationResult,
     DownsampledPoint,
+    LabelInfo,
     MetricInfo,
     StatsSummary,
     TimeSeries,
@@ -170,6 +171,42 @@ def format_metrics_output(
         lines.append(header)
         for m in metrics:
             lines.append(f"{m.name:<{name_width}} | {m.type:<{type_width}} | {m.help}")
+
+    lines.append("")
+    if csv_path:
+        lines.append(f"csv: {csv_path}")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def format_labels_output(
+    url: str,
+    metric: str,
+    labels: list[LabelInfo],
+    csv_path: str | None = None,
+) -> str:
+    """Format distinct labels for a metric into a text table."""
+    lines: list[str] = []
+
+    lines.append(f"url: {url}")
+    lines.append(f"metric: {metric}")
+    lines.append(f"total_labels: {len(labels)}")
+    lines.append("")
+
+    if not labels:
+        lines.append(f'No labels found for metric "{metric}".')
+    else:
+        name_width = max(len(li.name) for li in labels)
+        name_width = max(name_width, len("label"))
+        count_width = max(len(str(len(li.values))) for li in labels)
+        count_width = max(count_width, len("count"))
+
+        header = f"{'label':<{name_width}} | {'count':>{count_width}} | values"
+        lines.append(header)
+        for li in labels:
+            values_str = ", ".join(li.values)
+            line = f"{li.name:<{name_width}} | {len(li.values):>{count_width}} | {values_str}"
+            lines.append(line)
 
     lines.append("")
     if csv_path:

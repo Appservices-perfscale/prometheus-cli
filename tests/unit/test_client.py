@@ -3,9 +3,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from prometheus_cli.client import fetch_metadata, fetch_range, load_query
-from prometheus_cli.types import MetricInfo, QueryResult
-from tests.conftest import PROMETHEUS_METADATA_RESPONSE, PROMETHEUS_RANGE_RESPONSE
+from prometheus_cli.client import fetch_label_values, fetch_metadata, fetch_range, load_query
+from prometheus_cli.types import LabelInfo, MetricInfo, QueryResult
+from tests.conftest import (
+    PROMETHEUS_METADATA_RESPONSE,
+    PROMETHEUS_RANGE_RESPONSE,
+    PROMETHEUS_SERIES_RESPONSE,
+)
 
 
 class TestLoadQuery:
@@ -194,3 +198,92 @@ class TestFetchMetadata:
         with patch("requests.get", return_value=mock_response):
             with pytest.raises(Exception):
                 fetch_metadata("http://prom:9090", token=None)
+
+
+class TestFetchLabelValues:
+    def test_successful_fetch(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = PROMETHEUS_SERIES_RESPONSE
+
+        with patch("requests.get", return_value=mock_response) as mock_get:
+            result = fetch_label_values(url="http://prom:9090", metric="up", token=None)
+
+        assert len(result) == 2
+        assert all(isinstance(li, LabelInfo) for li in result)
+        assert result[0].name == "instance"
+        assert result[0].values == ["db:9090", "web:9090"]
+        assert result[1].name == "job"
+        assert result[1].values == ["database", "webapp"]
+        mock_get.assert_called_once()
+
+    def test_uses_match_selector(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"status": "success", "data": []}
+
+        with patch("requests.get", return_value=mock_response) as mock_get:
+            fetch_label_values("http://prom:9090", "up", None)
+
+        params = mock_get.call_args.kwargs["params"]
+        assert params["match[]"] == "up"
+
+    def test_with_bearer_token(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"status": "success", "data": []}
+
+        with patch("requests.get", return_value=mock_response) as mock_get:
+            fetch_label_values("http://prom:9090", "up", token="my-token")  # nosec B106
+
+        call_kwargs = mock_get.call_args
+        assert call_kwargs.kwargs["headers"]["Authorization"] == "Bearer my-token"
+
+    def test_excludes_name_label(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": [{"__name__": "up", "job": "webapp"}],
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_label_values("http://prom:9090", "up", None)
+
+        assert [li.name for li in result] == ["job"]
+
+    def test_empty_series(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"status": "success", "data": []}
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_label_values("http://prom:9090", "nonexistent", None)
+
+        assert result == []
+
+    def test_values_sorted_deduped(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": [
+                {"__name__": "up", "job": "b"},
+                {"__name__": "up", "job": "a"},
+                {"__name__": "up", "job": "b"},
+            ],
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_label_values("http://prom:9090", "up", None)
+
+        assert result[0].name == "job"
+        assert result[0].values == ["a", "b"]
+
+    def test_http_error(self) -> None:
+        mock_response = MagicMock()
+        mock_response.raise_for_status.side_effect = Exception("500 Server Error")
+
+        with patch("requests.get", return_value=mock_response):
+            with pytest.raises(Exception):
+                fetch_label_values("http://prom:9090", "up", None)

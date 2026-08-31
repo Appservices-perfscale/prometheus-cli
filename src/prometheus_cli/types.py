@@ -90,3 +90,11 @@ class MetricInfo:
     name: str
     type: str
     help: str
+
+
+@dataclass(frozen=True)
+class LabelInfo:
+    """Distinct label name and its values for a metric."""
+
+    name: str
+    values: list[str]
