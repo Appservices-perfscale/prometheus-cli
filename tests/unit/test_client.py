@@ -95,7 +95,7 @@ class TestFetchRange:
 
         assert len(result.series) == 0
 
-    def test_no_name_uses_query(self) -> None:
+    def test_no_name_uses_empty_name(self) -> None:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -109,7 +109,28 @@ class TestFetchRange:
         with patch("requests.get", return_value=mock_response):
             result = fetch_range("http://prom:9090", "count(up)", 0.0, 100.0, 15.0, None)
 
-        assert result.series[0].metric_name == "count(up)"
+        assert result.series[0].metric_name == ""
+        assert result.series[0].column_header == ""
+
+    def test_skips_empty_value_series(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "status": "success",
+            "data": {
+                "resultType": "matrix",
+                "result": [
+                    {"metric": {}, "values": []},
+                    {"metric": {"label_x": "a"}, "values": [[1000.0, "1"]]},
+                ],
+            },
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            result = fetch_range("http://prom:9090", "avg by (label_x) (x)", 0.0, 100.0, 15.0, None)
+
+        assert len(result.series) == 1
+        assert result.series[0].column_header == '{label_x="a"}'
 
 
 class TestFetchMetadata:

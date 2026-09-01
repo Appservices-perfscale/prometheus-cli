@@ -34,7 +34,7 @@ class TestTimeSeries:
 
     def test_column_header_query_fallback_no_labels(self) -> None:
         ts = TimeSeries("count(up)", {}, [], [])
-        assert ts.column_header == "count(up)"
+        assert ts.column_header == ""
 
     def test_empty_series(self) -> None:
         ts = TimeSeries("up", {}, [], [])

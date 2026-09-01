@@ -19,7 +19,7 @@ class TimeSeries:
     def column_header(self) -> str:
         is_real_name = bool(_METRIC_NAME_RE.match(self.metric_name))
         if not self.labels:
-            return self.metric_name
+            return self.metric_name if is_real_name else ""
         sorted_labels = sorted(self.labels.items())
         label_str = ",".join(f'{k}="{v}"' for k, v in sorted_labels)
         if is_real_name:
