@@ -72,15 +72,36 @@ class TestFetchRange:
         call_kwargs = mock_get.call_args
         assert "Authorization" in call_kwargs.kwargs.get("headers", {})
 
-    def test_http_error(self) -> None:
+    def test_http_error_shows_response_text(self) -> None:
         mock_response = MagicMock()
-        mock_response.status_code = 400
-        mock_response.text = "bad query"
-        mock_response.raise_for_status.side_effect = Exception("400 Bad Request")
+        mock_response.status_code = 422
+        mock_response.reason = "Unprocessable Entity"
+        mock_response.text = (
+            '{"status":"error","errorType":"bad_data","error":"found duplicate series"}'
+        )
 
         with patch("requests.get", return_value=mock_response):
-            with pytest.raises(Exception):
+            with pytest.raises(Exception) as excinfo:
                 fetch_range("http://prom:9090", "bad{", 0.0, 100.0, 15.0, None)
+
+        assert "found duplicate series" in str(excinfo.value)
+
+    def test_http_error_parses_json_error(self) -> None:
+        mock_response = MagicMock()
+        mock_response.status_code = 422
+        mock_response.reason = "Unprocessable Entity"
+        mock_response.text = ""
+        mock_response.json.return_value = {
+            "status": "error",
+            "errorType": "bad_data",
+            "error": "found duplicate series for the match group",
+        }
+
+        with patch("requests.get", return_value=mock_response):
+            with pytest.raises(Exception) as excinfo:
+                fetch_range("http://prom:9090", "bad{", 0.0, 100.0, 15.0, None)
+
+        assert "found duplicate series for the match group" in str(excinfo.value)
 
     def test_empty_result(self) -> None:
         mock_response = MagicMock()
@@ -220,11 +241,15 @@ class TestFetchMetadata:
 
     def test_http_error(self) -> None:
         mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = Exception("500 Server Error")
+        mock_response.status_code = 500
+        mock_response.reason = "Internal Server Error"
+        mock_response.text = "query engine out of order"
 
         with patch("requests.get", return_value=mock_response):
-            with pytest.raises(Exception):
+            with pytest.raises(Exception) as excinfo:
                 fetch_metadata("http://prom:9090", token=None)
+
+        assert "query engine out of order" in str(excinfo.value)
 
 
 class TestFetchLabelNames:
@@ -303,11 +328,15 @@ class TestFetchLabelNames:
 
     def test_http_error(self) -> None:
         mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = Exception("500 Server Error")
+        mock_response.status_code = 500
+        mock_response.reason = "Internal Server Error"
+        mock_response.text = "boom"
 
         with patch("requests.get", return_value=mock_response):
-            with pytest.raises(Exception):
+            with pytest.raises(Exception) as excinfo:
                 fetch_label_names("http://prom:9090", "up", None)
+
+        assert "boom" in str(excinfo.value)
 
 
 class TestFetchLabelValues:
@@ -379,8 +408,12 @@ class TestFetchLabelValues:
 
     def test_http_error(self) -> None:
         mock_response = MagicMock()
-        mock_response.raise_for_status.side_effect = Exception("500 Server Error")
+        mock_response.status_code = 500
+        mock_response.reason = "Internal Server Error"
+        mock_response.text = "boom"
 
         with patch("requests.get", return_value=mock_response):
-            with pytest.raises(Exception):
+            with pytest.raises(Exception) as excinfo:
                 fetch_label_values("http://prom:9090", "up", None)
+
+        assert "boom" in str(excinfo.value)

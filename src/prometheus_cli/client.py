@@ -5,6 +5,28 @@ import requests
 from prometheus_cli.types import MetricInfo, QueryResult, TimeSeries
 
 
+def _http_error_detail(resp: requests.Response) -> str:
+    """Build a human-readable detail string from a failed HTTP response."""
+    try:
+        data = resp.json()
+    except ValueError:
+        data = None
+    if isinstance(data, dict):
+        detail = data.get("error") or data.get("message")
+        if detail:
+            return f"{resp.status_code} {resp.reason}: {detail}"
+    text = resp.text.strip()
+    if text:
+        return f"{resp.status_code} {resp.reason}: {text}"
+    return f"{resp.status_code} {resp.reason}"
+
+
+def _ensure_ok(resp: requests.Response) -> None:
+    """Raise a descriptive HTTPError when the response is not successful."""
+    if resp.status_code >= 400:
+        raise requests.HTTPError(_http_error_detail(resp), response=resp)
+
+
 def load_query(query_arg: str) -> str:
     if query_arg.startswith("@"):
         filepath = query_arg[1:]
@@ -39,7 +61,7 @@ def fetch_range(
     }
 
     response = requests.get(api_url, params=params, headers=headers, timeout=30)
-    response.raise_for_status()
+    _ensure_ok(response)
 
     data = response.json()
     results = data.get("data", {}).get("result", [])
@@ -66,7 +88,7 @@ def fetch_metadata(url: str, token: str | None) -> list[MetricInfo]:
 
     api_url = f"{url.rstrip('/')}/api/v1/metadata"
     response = requests.get(api_url, headers=headers, timeout=30)
-    response.raise_for_status()
+    _ensure_ok(response)
 
     data = response.json().get("data", {})
 
@@ -98,7 +120,7 @@ def fetch_label_names(url: str, metric: str, token: str | None) -> list[str]:
     params = {"match[]": metric}
 
     response = requests.get(api_url, params=params, headers=headers, timeout=30)
-    response.raise_for_status()
+    _ensure_ok(response)
 
     data = response.json().get("data", [])
 
@@ -127,7 +149,7 @@ def fetch_label_values(url: str, metric: str, token: str | None) -> dict[str, li
     params = {"match[]": metric}
 
     response = requests.get(api_url, params=params, headers=headers, timeout=30)
-    response.raise_for_status()
+    _ensure_ok(response)
 
     data = response.json().get("data", [])
 
