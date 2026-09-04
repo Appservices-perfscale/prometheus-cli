@@ -51,7 +51,7 @@ def run_query(args: argparse.Namespace) -> None:
         write_csv(result, args.csv_path)
 
     if args.graph_path:
-        render_graph(result.series, args.graph_path)
+        render_graph(result.series, args.graph_path, query=query)
 
     downsampled = None
     downsample_str = None
