@@ -53,6 +53,14 @@ class TestOneLineHeading:
     def test_long_query_truncated_to_one_line(self) -> None:
         long_query = " ".join(["sum(rate(metric_a[5m]))"] * 20)
         heading = _one_line_heading(long_query)
-        assert len(heading) <= 80
+        assert len(heading) <= 100
         assert heading.endswith("...")
         assert "\n" not in heading
+
+    def test_truncates_by_chars_not_words(self) -> None:
+        # Metric names are long unbroken tokens - must cut mid-word by chars.
+        long_metric = "very_long_metric_name_without_any_spaces_" * 10
+        heading = _one_line_heading(long_metric)
+        assert len(heading) <= 100
+        assert heading == long_metric[:97].rstrip() + "..."
+        assert heading.endswith("...")

@@ -9,20 +9,16 @@ import matplotlib.pyplot as plt
 from prometheus_cli.types import TimeSeries
 
 
-def _one_line_heading(query: str, max_len: int = 80) -> str:
-    """Collapse a query into a single-line heading, truncated to max_len.
+def _one_line_heading(query: str, max_len: int = 100) -> str:
+    """Collapse a query into a single-line heading, truncated to max_len chars.
 
     Newlines and repeated spaces are collapsed to single spaces; a query
-    longer than max_len is cut at a word boundary and suffixed with "...".
+    longer than max_len is cut at max_len chars and suffixed with "...".
     """
     line = " ".join(query.split())
     if len(line) <= max_len:
         return line
-    cut = line[: max_len - 1]
-    last_space = cut.rfind(" ")
-    if last_space > 0:
-        cut = cut[:last_space]
-    return cut.rstrip() + "..."
+    return line[: max_len - 3].rstrip() + "..."
 
 
 def render_graph(series_list: list[TimeSeries], output_path: str, query: str | None = None) -> None:
