@@ -42,6 +42,18 @@ class TestRenderGraph:
         render_graph([], path, query="up")
         assert Path(path).exists()
 
+    def test_unlabeled_series_no_legend_warning(self) -> None:
+        import warnings
+
+        # Invalid metric name + no labels -> column_header == ""; must not warn.
+        ts = TimeSeries("123-invalid", {}, [0.0, 60.0], [1.0, 0.0])
+        assert ts.column_header == ""
+        path = _png_path()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")  # promote warnings to errors
+            render_graph([ts], path, query="up")
+        assert Path(path).exists()
+
 
 class TestOneLineHeading:
     def test_short_query_kept(self) -> None:

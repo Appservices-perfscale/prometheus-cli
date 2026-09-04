@@ -42,7 +42,7 @@ def render_graph(series_list: list[TimeSeries], output_path: str, query: str | N
         spans_days = False
     fmt = "%Y-%m-%d %H:%M" if spans_days else "%H:%M"
     ax.xaxis.set_major_formatter(mdates.DateFormatter(fmt))
-    if series_list:
+    if any(ts.column_header for ts in series_list):
         ax.legend(fontsize="small")
 
     fig.tight_layout()
